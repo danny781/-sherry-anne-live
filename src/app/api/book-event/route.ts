@@ -50,9 +50,17 @@ function buildEmailHtml(b: BookingFormValues): string {
 </div>`;
 }
 
+function parseAddresses(list: string): string[] {
+  return list
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+}
+
 async function sendBookingEmail(booking: BookingFormValues): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.BOOKING_NOTIFY_EMAIL;
+  const cc = process.env.BOOKING_CC_EMAIL;
   const from = process.env.BOOKING_FROM_EMAIL ?? "Bookings <onboarding@resend.dev>";
 
   if (!apiKey || !to) {
@@ -67,7 +75,8 @@ async function sendBookingEmail(booking: BookingFormValues): Promise<void> {
     },
     body: JSON.stringify({
       from,
-      to: to.split(",").map((address) => address.trim()),
+      to: parseAddresses(to),
+      ...(cc ? { cc: parseAddresses(cc) } : {}),
       reply_to: booking.email,
       subject: `Booking Request: ${booking.eventType} — ${booking.firstName} ${booking.lastName}`,
       html: buildEmailHtml(booking),
