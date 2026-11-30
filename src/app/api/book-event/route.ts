@@ -67,6 +67,11 @@ async function sendBookingEmail(booking: BookingFormValues): Promise<void> {
     throw new Error("RESEND_API_KEY and BOOKING_NOTIFY_EMAIL must be configured");
   }
 
+  const toAddresses = parseAddresses(to);
+  const ccAddresses = parseAddresses(cc ?? "").filter(
+    (address) => !toAddresses.some((t) => t.toLowerCase() === address.toLowerCase()),
+  );
+
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -75,8 +80,8 @@ async function sendBookingEmail(booking: BookingFormValues): Promise<void> {
     },
     body: JSON.stringify({
       from,
-      to: parseAddresses(to),
-      ...(cc ? { cc: parseAddresses(cc) } : {}),
+      to: toAddresses,
+      ...(ccAddresses.length ? { cc: ccAddresses } : {}),
       reply_to: booking.email,
       subject: `Booking Request: ${booking.eventType} — ${booking.firstName} ${booking.lastName}`,
       html: buildEmailHtml(booking),
